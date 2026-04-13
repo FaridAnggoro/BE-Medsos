@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // or "mysql", "sqlite", etc.
+  url      = env("DATABASE_URL")
+}
+
+// model
+// String? => optional
+model User {
+  id             Int        @id @default(autoincrement())
+  fullname       String     @db.VarChar(255)
+  username       String     @unique @db.VarChar(255)
+  email          String     @unique @db.VarChar(255)
+  password       String     @db.VarChar(255)
+  bio            String?    @db.Text
+  image          String?    @db.VarChar(255)
+  imageId        String?    @db.VarChar(255)
+  followingCount Int        @default(0) @db.Integer
+  followerCount  Int        @default(0) @db.Integer
+  postCount      Int        @default(0) @db.Integer
+  createdAt      DateTime   @default(now())
+  posts          Post[]
+  comments       Comment[]
+  bookmarks      Bookmark[]
+  followings     Follow[]   @relation("Followings")
+  followers      Follow[]   @relation("Followers")
+  likes          Like[]
+  follows        Follow[]
+}
+
+model Post {
+  id           Int        @id @default(autoincrement())
+  userId       Int
+  user         User       @relation(fields: [userId], references: [id]) // relasi User
+  caption      String     @db.VarChar(255)
+  image        String     @db.VarChar(255)
+  imageId      String     @db.VarChar(255)
+  commentCount Int        @default(0) @db.Integer
+  likeCount    Int        @default(0) @db.Integer
+  createdAt    DateTime   @default(now())
+  comments     Comment[]
+  bookmarks    Bookmark[]
+  likes        Like[]
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade) // relasi User
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade) // relasi Post
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model Bookmark {
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade) // relasi User
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade) // relasi Post
+  createdAt DateTime @default(now())
+
+  @@id([userId, postId]) // primary key
+}
+
+model Like {
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade) // relasi User
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade) // relasi Post
+  createdAt DateTime @default(now())
+
+  @@id([userId, postId]) // primary key
+}
+
+model Follow {
+  followerId  Int
+  follower    User     @relation("Followers", fields: [followerId], references: [id]) // relasi User
+  followingId Int
+  following   User     @relation("Followings", fields: [followingId], references: [id]) // relasi Post
+  createdAt   DateTime @default(now())
+  user        User?    @relation(fields: [userId], references: [id])
+  userId      Int?
+
+  @@id([followerId, followingId]) // primary key
+}
